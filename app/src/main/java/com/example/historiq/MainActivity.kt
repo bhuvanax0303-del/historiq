@@ -73,11 +73,9 @@ private fun HistoriqApp(viewModel: HistoriqViewModel) {
 
     val back: () -> Unit = { navController.popBackStack() }
     val navigateTopLevel: (String) -> Unit = { route ->
-        navController.navigate(route) {
-            if (route in BOTTOM_BAR_ROUTES) {
-                popUpTo("home") { saveState = true }
+        if (currentRoute != route) {
+            navController.navigate(route) {
                 launchSingleTop = true
-                restoreState = true
             }
         }
     }

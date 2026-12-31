@@ -128,14 +128,28 @@ fun SplashScreen(
 ) {
     val logoScale = remember { Animatable(0.7f) }
     val particleAlpha = remember { Animatable(0f) }
+    var hasNavigated by remember { mutableStateOf(false) }
+
+    val safeGetStarted = {
+        if (!hasNavigated) {
+            hasNavigated = true
+            onGetStarted()
+        }
+    }
 
     LaunchedEffect(Unit) {
-        particleAlpha.animateTo(1f, animationSpec = tween(1000))
-        logoScale.animateTo(1.0f, animationSpec = tween(800, easing = FastOutSlowInEasing))
+        particleAlpha.animateTo(1f, animationSpec = tween(800))
+        logoScale.animateTo(1.0f, animationSpec = tween(700, easing = FastOutSlowInEasing))
+        kotlinx.coroutines.delay(2000L)
+        safeGetStarted()
     }
 
     AncientGlassBackground {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { safeGetStarted() },
+        ) {
             Image(
                 painter = painterResource(id = R.drawable.bg_ancient_temple),
                 contentDescription = "Ancient stone temple corridor",
@@ -187,7 +201,7 @@ fun SplashScreen(
                     Spacer(modifier = Modifier.height(36.dp))
                     GoldPrimaryButton(
                         text = "Begin Journey",
-                        onClick = onGetStarted,
+                        onClick = safeGetStarted,
                         icon = Icons.Filled.AutoAwesome,
                     )
                 }
