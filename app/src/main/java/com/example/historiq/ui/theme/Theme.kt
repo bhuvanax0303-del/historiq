@@ -1,6 +1,7 @@
 package com.example.historiq.ui.theme
 
 import android.app.Activity
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -10,28 +11,27 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.core.view.WindowCompat
 
 private val HistoriqDarkColorScheme = darkColorScheme(
-    primary = AntiqueGold,
+    primary = GoldAccent,
     onPrimary = ObsidianBlack,
-    primaryContainer = Color(0xFF332610),
-    onPrimaryContainer = AntiqueGoldLight,
-    secondary = AntiqueBronze,
-    onSecondary = CreamWhite,
-    secondaryContainer = CharcoalElevated,
-    onSecondaryContainer = CreamWhite,
+    primaryContainer = Color(0xFF2A200B),
+    onPrimaryContainer = GoldAccentLight,
+    secondary = CyanAccent,
+    onSecondary = ObsidianBlack,
+    secondaryContainer = Color(0xFF0F3033),
+    onSecondaryContainer = CyanAccentLight,
     tertiary = VerifiedJade,
     onTertiary = ObsidianBlack,
-    background = ObsidianBlack,
+    background = DeepNavy,
     onBackground = CreamWhite,
-    surface = CharcoalSurface,
+    surface = GlassSurfaceDark,
     onSurface = CreamWhite,
-    surfaceVariant = CharcoalElevated,
+    surfaceVariant = GlassSurfaceElevated,
     onSurfaceVariant = WarmMuted,
-    outline = GoldBorderSubtle,
-    outlineVariant = Color(0xFF2D2A24),
+    outline = GlassBorderGold,
+    outlineVariant = GlassBorderCyan,
     error = ErrorCrimson,
     onError = Color.White,
 )
@@ -41,7 +41,7 @@ private val HistoriqLightColorScheme = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = Color(0xFFE7D3A6),
     onPrimaryContainer = ParchmentInk,
-    secondary = AntiqueBronze,
+    secondary = CyanAccent,
     onSecondary = Color.White,
     secondaryContainer = ParchmentSurface,
     onSecondaryContainer = ParchmentInk,
@@ -60,10 +60,10 @@ private val HistoriqLightColorScheme = lightColorScheme(
 )
 
 val HistoriqShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 @Composable

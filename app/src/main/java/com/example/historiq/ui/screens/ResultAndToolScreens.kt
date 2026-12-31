@@ -4,6 +4,7 @@ import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -24,6 +27,7 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.HistoryEdu
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
@@ -32,6 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -56,7 +62,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.historiq.model.HistoriqUiState
-import com.example.historiq.ui.components.ConfidenceBar
+import com.example.historiq.ui.components.AncientGlassBackground
+import com.example.historiq.ui.components.AnimatedConfidenceGauge
+import com.example.historiq.ui.components.CyanPill
 import com.example.historiq.ui.components.GoldOutlinedButton
 import com.example.historiq.ui.components.GoldPrimaryButton
 import com.example.historiq.ui.components.HistoriqCard
@@ -65,9 +73,16 @@ import com.example.historiq.ui.components.SectionHeader
 import com.example.historiq.ui.components.StatusPill
 import com.example.historiq.ui.components.UncertaintyNoticeBanner
 import com.example.historiq.ui.theme.AlertAmber
-import com.example.historiq.ui.theme.AntiqueGold
+import com.example.historiq.ui.theme.CreamWhite
+import com.example.historiq.ui.theme.CyanAccent
+import com.example.historiq.ui.theme.GlassBorderCyan
+import com.example.historiq.ui.theme.GlassBorderGold
+import com.example.historiq.ui.theme.GlassSurfaceDark
+import com.example.historiq.ui.theme.GlassSurfaceElevated
+import com.example.historiq.ui.theme.GoldAccent
 import com.example.historiq.ui.theme.ObsidianBlack
 import com.example.historiq.ui.theme.VerifiedJade
+import com.example.historiq.ui.theme.WarmMuted
 import java.util.Locale
 
 // ─── Screen 9: AI Text Restoration ───────────────────────────────────────────
@@ -100,91 +115,58 @@ fun TextRestorationScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        HistoriqTopBar(
-            title = "AI Text Restoration",
-            subtitle = "Step 4 of 6 • Reconstruction Preview",
-            onBack = onBack,
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                UncertaintyNoticeBanner(
-                    text = "IMPORTANT: Bracketed highlighted characters are probabilistic AI suggestions ONLY — they are NOT confirmed original text.",
-                )
-            }
-            item {
-                HistoriqCard {
-                    SectionHeader(title = "Original Extracted Text")
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = report.originalText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    AncientGlassBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HistoriqTopBar(
+                title = "AI Text Restoration",
+                subtitle = "Reconstruction Preview",
+                onBack = onBack,
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item {
+                    UncertaintyNoticeBanner(
+                        text = "IMPORTANT: Bracketed highlighted characters are probabilistic AI suggestions ONLY — they are NOT confirmed original text.",
                     )
                 }
-            }
-            item {
-                HistoriqCard(borderColor = AlertAmber.copy(alpha = 0.6f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SectionHeader(title = "AI-Reconstructed Comparison", icon = Icons.Filled.AutoAwesome)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = reconstructedAnnotated,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    ConfidenceBar(
-                        label = "Overall Reconstruction Confidence",
-                        confidence = report.restorationConfidence,
-                        barColor = AlertAmber,
-                    )
-                }
-            }
-            item {
-                HistoriqCard {
-                    SectionHeader(title = "Uncertain Suggested Characters")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    report.restoredSegments.filter { it.isAiSuggested }.forEach { seg ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "Suggested: \"${seg.text.trim()}\"",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = AlertAmber,
-                            )
-                            StatusPill(
-                                text = "${(seg.confidence * 100).toInt()}% tentative",
-                                color = AlertAmber,
-                            )
-                        }
+                item {
+                    HistoriqCard {
+                        SectionHeader(title = "Original Extracted Text")
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = report.originalText,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = WarmMuted,
+                        )
                     }
                 }
-            }
-            item {
-                GoldPrimaryButton(
-                    text = "Proceed to Translation",
-                    onClick = onContinueToTranslation,
-                    icon = Icons.Filled.Translate,
-                )
+                item {
+                    HistoriqCard(borderColor = AlertAmber.copy(alpha = 0.6f)) {
+                        SectionHeader(title = "AI-Reconstructed Text", icon = Icons.Filled.AutoAwesome)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = reconstructedAnnotated,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = CreamWhite,
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        AnimatedConfidenceGauge(
+                            label = "Overall Reconstruction Confidence",
+                            confidence = report.restorationConfidence,
+                            barColor = AlertAmber,
+                        )
+                    }
+                }
+                item {
+                    GoldPrimaryButton(
+                        text = "Proceed to Translation",
+                        onClick = onContinueToTranslation,
+                        icon = Icons.Filled.Translate,
+                    )
+                }
             }
         }
     }
@@ -219,109 +201,82 @@ fun TranslationScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        HistoriqTopBar(
-            title = "Translation",
-            subtitle = "Step 5 of 6 • Tamil & English",
-            onBack = onBack,
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                HistoriqCard {
-                    StatusPill(text = report.possibleLanguage, icon = Icons.Filled.Translate)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = "Original Ancient Text",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = report.originalText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            item {
-                HistoriqCard {
-                    SectionHeader(title = "Tamil Translation", icon = Icons.Filled.Translate)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = report.tamilTranslation,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            item {
-                HistoriqCard {
-                    SectionHeader(title = "English Translation", icon = Icons.Filled.Translate)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = report.englishTranslation,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            if (copiedNotice != null) {
+    AncientGlassBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HistoriqTopBar(
+                title = "Translation",
+                subtitle = "Tamil & English Renderings",
+                onBack = onBack,
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 item {
-                    StatusPill(text = copiedNotice!!, color = VerifiedJade)
+                    HistoriqCard {
+                        StatusPill(text = report.possibleLanguage, icon = Icons.Filled.Translate)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text("Original Ancient Text", style = MaterialTheme.typography.labelMedium, color = GoldAccent)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(report.originalText, style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                    }
                 }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GoldOutlinedButton(
-                        text = "Copy Text",
-                        onClick = {
-                            val combined = "${report.originalText}\n\nTamil:\n${report.tamilTranslation}\n\nEnglish:\n${report.englishTranslation}"
-                            clipboard.setText(AnnotatedString(combined))
-                            copiedNotice = "Copied translations to clipboard."
-                        },
-                        icon = Icons.Filled.ContentCopy,
-                        modifier = Modifier.weight(1f),
-                    )
-                    GoldOutlinedButton(
-                        text = "Listen",
-                        onClick = {
-                            if (uiState.settings.voiceResponsesEnabled) {
-                                tts.speak(
-                                    report.englishTranslation,
-                                    TextToSpeech.QUEUE_FLUSH,
-                                    null,
-                                    "historiq_translation",
-                                )
+                item {
+                    HistoriqCard {
+                        SectionHeader(title = "Tamil Translation (தமிழ்)", icon = Icons.Filled.Translate)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(report.tamilTranslation, style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                    }
+                }
+                item {
+                    HistoriqCard {
+                        SectionHeader(title = "English Translation", icon = Icons.Filled.Translate)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(report.englishTranslation, style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                    }
+                }
+                if (copiedNotice != null) {
+                    item {
+                        StatusPill(text = copiedNotice!!, color = VerifiedJade)
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GoldOutlinedButton(
+                            text = "Copy Text",
+                            onClick = {
+                                val combined = "${report.originalText}\n\nTamil:\n${report.tamilTranslation}\n\nEnglish:\n${report.englishTranslation}"
+                                clipboard.setText(AnnotatedString(combined))
+                                copiedNotice = "Copied translations to clipboard."
+                            },
+                            icon = Icons.Filled.ContentCopy,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GoldOutlinedButton(
+                            text = "Listen TTS",
+                            onClick = {
+                                tts.speak(report.englishTranslation, TextToSpeech.QUEUE_FLUSH, null, "historiq_translation")
                                 copiedNotice = "Reading English translation aloud."
-                            } else {
-                                copiedNotice = "Voice responses are disabled in Settings."
-                            }
-                        },
-                        icon = Icons.Filled.VolumeUp,
-                        modifier = Modifier.weight(1f),
+                            },
+                            icon = Icons.Filled.VolumeUp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                item {
+                    GoldPrimaryButton(
+                        text = "View Historical Report",
+                        onClick = onContinueToHistoryInfo,
+                        icon = Icons.Filled.HistoryEdu,
                     )
                 }
-            }
-            item {
-                GoldPrimaryButton(
-                    text = "View Historical Report",
-                    onClick = onContinueToHistoryInfo,
-                    icon = Icons.Filled.HistoryEdu,
-                )
             }
         }
     }
 }
 
-// ─── Screen 11: Historical Information ───────────────────────────────────────
+// ─── Screen 11: Historical Information & Script Details (Glass Tabs) ─────────
 
 @Composable
 fun HistoricalInformationScreen(
@@ -331,84 +286,134 @@ fun HistoricalInformationScreen(
     onBack: () -> Unit,
 ) {
     val report = uiState.activeReport
-    val details = listOf(
-        "Object Category" to report.category,
-        "Estimated Period" to report.estimatedPeriod,
-        "Possible Origin" to report.possibleOrigin,
-        "Dynasty / Ruler" to report.dynastyOrRuler,
-        "Historical Purpose" to report.historicalPurpose,
-        "Cultural Importance" to report.culturalImportance,
-        "Historical Background" to report.historicalBackground,
-    )
+    var selectedTab by remember { mutableStateOf(0) } // 0=Overview, 1=Characters, 2=Timeline, 3=Map, 4=Sources
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        HistoriqTopBar(
-            title = "Historical Information",
-            subtitle = "Step 6 of 6 • Full Report",
-            onBack = onBack,
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                HistoriqCard {
-                    Text(
-                        text = report.objectName,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    StatusPill(text = report.sourceVerificationStatus, color = AlertAmber)
-                }
+    AncientGlassBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HistoriqTopBar(
+                title = "Script Details & History",
+                subtitle = report.objectName,
+                onBack = onBack,
+            )
+
+            TabRow(
+                selectedTabIndex = selectedTab,
+                containerColor = GlassSurfaceDark,
+                contentColor = GoldAccent,
+            ) {
+                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Overview", color = CreamWhite) })
+                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Characters", color = CreamWhite) })
+                Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Timeline", color = CreamWhite) })
+                Tab(selected = selectedTab == 3, onClick = { selectedTab = 3 }, text = { Text("Map", color = CreamWhite) })
+                Tab(selected = selectedTab == 4, onClick = { selectedTab = 4 }, text = { Text("Sources", color = CreamWhite) })
             }
-            items(details.size) { index ->
-                val (label, value) = details[index]
-                HistoriqCard(contentPadding = 14.dp) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            item {
-                HistoriqCard {
-                    SectionHeader(title = "Archaeological References", icon = Icons.Filled.HistoryEdu)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    report.references.forEach { ref ->
-                        Text(
-                            text = "• $ref",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 3.dp),
-                        )
+
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                when (selectedTab) {
+                    0 -> {
+                        // Overview Tab
+                        item {
+                            HistoriqCard {
+                                Text(report.objectName, style = MaterialTheme.typography.headlineMedium, color = GoldAccent)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                StatusPill(text = report.sourceVerificationStatus, color = AlertAmber)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text("Period: ${report.estimatedPeriod}", style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                                Text("Dynasty: ${report.dynastyOrRuler}", style = MaterialTheme.typography.bodyLarge, color = CyanAccent)
+                                Text("Origin: ${report.possibleOrigin}", style = MaterialTheme.typography.bodyLarge, color = WarmMuted)
+                            }
+                        }
+                        item {
+                            HistoriqCard {
+                                SectionHeader(title = "Historical Purpose & Background", icon = Icons.Filled.HistoryEdu)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(report.historicalPurpose, style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(report.historicalBackground, style = MaterialTheme.typography.bodyMedium, color = WarmMuted)
+                            }
+                        }
+                    }
+                    1 -> {
+                        // Characters Tab
+                        item {
+                            HistoriqCard {
+                                SectionHeader(title = "Recognized Epigraphic Glyphs")
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(report.recognizedCharacters.joinToString("   "), style = MaterialTheme.typography.displaySmall, color = GoldAccent)
+                            }
+                        }
+                    }
+                    2 -> {
+                        // Interactive Timeline Tab
+                        items(uiState.timelineEvents) { event ->
+                            HistoriqCard(borderColor = if (event.isCurrentObjectEra) GoldAccent else GlassBorderGold) {
+                                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                    CyanPill(text = event.yearRange)
+                                    if (event.isCurrentObjectEra) StatusPill(text = "Active Era", color = GoldAccent)
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(event.title, style = MaterialTheme.typography.titleLarge, color = CreamWhite)
+                                Text(event.dynasty, style = MaterialTheme.typography.labelSmall, color = GoldAccent)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(event.description, style = MaterialTheme.typography.bodyMedium, color = WarmMuted)
+                            }
+                        }
+                    }
+                    3 -> {
+                        // Glowing Region Map Tab
+                        item {
+                            HistoriqCard(borderColor = GlassBorderCyan) {
+                                SectionHeader(title = "Glowing Geographic Origin Map", icon = Icons.Filled.Map)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(200.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(GlassSurfaceElevated)
+                                        .border(1.dp, CyanAccent, RoundedCornerShape(16.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("🗺️ Map Marker: Cauvery Delta Complex", style = MaterialTheme.typography.titleMedium, color = CyanAccent)
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text("Lat: 10.7860° N, Lon: 79.1378° E (Tamil Nadu)", style = MaterialTheme.typography.labelSmall, color = WarmMuted)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    4 -> {
+                        // Academic Sources Tab
+                        item {
+                            HistoriqCard {
+                                SectionHeader(title = "Epigraphic Citations & References", icon = Icons.Filled.HistoryEdu)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                report.references.forEach { ref ->
+                                    Text("• $ref", style = MaterialTheme.typography.bodyMedium, color = CreamWhite, modifier = Modifier.padding(vertical = 3.dp))
+                                }
+                            }
+                        }
                     }
                 }
-            }
-            item {
-                GoldPrimaryButton(
-                    text = "Save Report to Library",
-                    onClick = onSaveReport,
-                    icon = Icons.Filled.BookmarkAdd,
-                )
-            }
-            item {
-                GoldOutlinedButton(
-                    text = "Open Saved Objects",
-                    onClick = onOpenSavedLibrary,
-                )
+
+                item {
+                    GoldPrimaryButton(
+                        text = "Save Report to Private Library",
+                        onClick = onSaveReport,
+                        icon = Icons.Filled.BookmarkAdd,
+                    )
+                }
+                item {
+                    GoldOutlinedButton(
+                        text = "Open Saved Library",
+                        onClick = onOpenSavedLibrary,
+                    )
+                }
             }
         }
     }
@@ -439,147 +444,73 @@ fun ImageEnhancementScreen(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        HistoriqTopBar(
-            title = "Image Enhancement",
-            subtitle = "Before & After Comparison",
-            onBack = onBack,
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(270.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .border(1.5.dp, AntiqueGold, RoundedCornerShape(18.dp)),
-                ) {
-                    // Base: Enhanced image
-                    ArtifactImagePreview(
-                        report = uiState.activeReport,
-                        selectedImageUri = uiState.selectedImageUri,
-                        colorFilter = enhanceMatrix,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    // Left clipped: Original image
+    AncientGlassBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HistoriqTopBar(
+                title = "Image Enhancement",
+                subtitle = "Before & After Split Comparison",
+                onBack = onBack,
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item {
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .drawWithContent {
-                                clipRect(right = size.width * uiState.enhanceSplit) {
-                                    this@drawWithContent.drawContent()
-                                }
-                            },
+                            .fillMaxWidth()
+                            .height(270.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .border(1.5.dp, GoldAccent, RoundedCornerShape(18.dp)),
                     ) {
                         ArtifactImagePreview(
                             report = uiState.activeReport,
                             selectedImageUri = uiState.selectedImageUri,
+                            colorFilter = enhanceMatrix,
                             modifier = Modifier.fillMaxSize(),
                         )
-                    }
-                    // Vertical gold divider indicator
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(start = (320 * uiState.enhanceSplit).dp.coerceAtLeast(0.dp))
-                            .width(2.dp)
-                            .background(AntiqueGold),
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomCenter)
-                            .padding(10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Surface(
-                            color = ObsidianBlack.copy(alpha = 0.78f),
-                            shape = RoundedCornerShape(50),
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .drawWithContent {
+                                    clipRect(right = size.width * uiState.enhanceSplit) {
+                                        this@drawWithContent.drawContent()
+                                    }
+                                },
                         ) {
-                            Text(
-                                "Original",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            ArtifactImagePreview(
+                                report = uiState.activeReport,
+                                selectedImageUri = uiState.selectedImageUri,
+                                modifier = Modifier.fillMaxSize(),
                             )
                         }
-                        Surface(
-                            color = ObsidianBlack.copy(alpha = 0.78f),
-                            shape = RoundedCornerShape(50),
-                        ) {
-                            Text(
-                                "Enhanced",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AntiqueGold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .padding(start = (320 * uiState.enhanceSplit).dp.coerceAtLeast(0.dp))
+                                .width(2.dp)
+                                .background(GoldAccent),
+                        )
                     }
                 }
-            }
 
-            item {
-                HistoriqCard {
-                    SectionHeader(title = "Adjustment Controls", icon = Icons.Filled.Tune)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LabeledSlider(
-                        label = "Before / After Split",
-                        value = uiState.enhanceSplit,
-                        valueRange = 0.05f..0.95f,
-                        onValueChange = { onUpdateEnhancement(it, null, null, null) },
-                    )
-                    LabeledSlider(
-                        label = "Brightness",
-                        value = uiState.brightness,
-                        valueRange = -0.5f..0.5f,
-                        onValueChange = { onUpdateEnhancement(null, it, null, null) },
-                    )
-                    LabeledSlider(
-                        label = "Contrast",
-                        value = uiState.contrast,
-                        valueRange = 0.6f..2.0f,
-                        onValueChange = { onUpdateEnhancement(null, null, it, null) },
-                    )
-                    LabeledSlider(
-                        label = "Image Sharpening",
-                        value = uiState.sharpness,
-                        valueRange = 0f..1f,
-                        onValueChange = { onUpdateEnhancement(null, null, null, it) },
-                    )
-                }
-            }
-
-            if (uiState.enhancementSavedBanner) {
                 item {
-                    StatusPill(
-                        text = "Enhanced preview saved in active session",
-                        color = VerifiedJade,
-                    )
+                    HistoriqCard {
+                        SectionHeader(title = "Adjustment Sliders", icon = Icons.Filled.Tune)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LabeledSlider("Before/After Split", uiState.enhanceSplit, 0.05f..0.95f) { onUpdateEnhancement(it, null, null, null) }
+                        LabeledSlider("Brightness", uiState.brightness, -0.5f..0.5f) { onUpdateEnhancement(null, it, null, null) }
+                        LabeledSlider("Contrast", uiState.contrast, 0.6f..2.0f) { onUpdateEnhancement(null, null, it, null) }
+                        LabeledSlider("Sharpening", uiState.sharpness, 0f..1f) { onUpdateEnhancement(null, null, null, it) }
+                    }
                 }
-            }
 
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GoldOutlinedButton(
-                        text = "Reset",
-                        onClick = onReset,
-                        icon = Icons.Filled.Refresh,
-                        modifier = Modifier.weight(1f),
-                    )
-                    GoldPrimaryButton(
-                        text = "Download Enhanced",
-                        onClick = onDownload,
-                        icon = Icons.Filled.Download,
-                        modifier = Modifier.weight(1.4f),
-                    )
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GoldOutlinedButton("Reset", onClick = onReset, icon = Icons.Filled.Refresh, modifier = Modifier.weight(1f))
+                        GoldPrimaryButton("Save Enhanced", onClick = onDownload, icon = Icons.Filled.Download, modifier = Modifier.weight(1.4f))
+                    }
                 }
             }
         }
@@ -598,21 +529,14 @@ private fun LabeledSlider(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(label, style = MaterialTheme.typography.labelMedium)
-            Text(
-                String.format(Locale.US, "%.2f", value),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Text(label, style = MaterialTheme.typography.labelMedium, color = CreamWhite)
+            Text(String.format(Locale.US, "%.2f", value), style = MaterialTheme.typography.labelMedium, color = GoldAccent)
         }
         Slider(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-            ),
+            colors = SliderDefaults.colors(thumbColor = GoldAccent, activeTrackColor = GoldAccent),
         )
     }
 }

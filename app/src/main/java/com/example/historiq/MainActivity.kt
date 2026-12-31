@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val BOTTOM_BAR_ROUTES = setOf("home", "timeline", "saved", "profile")
+private val BOTTOM_BAR_ROUTES = setOf("home", "saved", "scanner", "assistant", "profile")
 
 @Composable
 private fun HistoriqApp(viewModel: HistoriqViewModel) {
@@ -119,11 +119,29 @@ private fun HistoriqApp(viewModel: HistoriqViewModel) {
                     },
                 )
             }
-            // Screen 3: Login & Registration
+            // Screen 3: Advanced Login
             composable("auth") {
                 AuthScreen(
                     onAuthenticated = { email, name ->
                         viewModel.signIn(email, name)
+                        navController.navigate("home") {
+                            popUpTo("auth") { inclusive = true }
+                        }
+                    },
+                    onGuestMode = {
+                        viewModel.signInAsGuest()
+                        navController.navigate("home") {
+                            popUpTo("auth") { inclusive = true }
+                        }
+                    },
+                    onPasskeyAuth = {
+                        viewModel.signInWithPasskey()
+                        navController.navigate("home") {
+                            popUpTo("auth") { inclusive = true }
+                        }
+                    },
+                    onOtpAuth = { phone, otp ->
+                        viewModel.signInWithOtp(phone, otp)
                         navController.navigate("home") {
                             popUpTo("auth") { inclusive = true }
                         }
@@ -172,7 +190,7 @@ private fun HistoriqApp(viewModel: HistoriqViewModel) {
                     uiState = uiState,
                     onToggleOverlay = viewModel::toggleDamageOverlay,
                     onSelectFilter = viewModel::setDamageFilter,
-                    onToggleEnhancedText = viewModel::toggleEnhancedTextMode,
+                    onToggleEnhancedTextMode = viewModel::toggleEnhancedTextMode,
                     onToggleMissingSuggestions = viewModel::toggleMissingSuggestions,
                     onOpenImageComparison = { navController.navigate("enhance") },
                     onContinueToRestoration = { navController.navigate("restoration") },
@@ -195,7 +213,7 @@ private fun HistoriqApp(viewModel: HistoriqViewModel) {
                     onBack = back,
                 )
             }
-            // Screen 11: Historical Information
+            // Screen 11: Historical Information & Script Details
             composable("history_info") {
                 HistoricalInformationScreen(
                     uiState = uiState,
@@ -214,7 +232,7 @@ private fun HistoriqApp(viewModel: HistoriqViewModel) {
                     onBack = back,
                 )
             }
-            // Screen 13: AI History Assistant
+            // Screen 13: AI History Guide
             composable("assistant") {
                 AiAssistantScreen(
                     uiState = uiState,
@@ -227,7 +245,7 @@ private fun HistoriqApp(viewModel: HistoriqViewModel) {
             composable("timeline") {
                 HistoricalTimelineScreen(uiState = uiState)
             }
-            // Screen 15: Saved Objects & History
+            // Screen 15: Saved Objects & Library
             composable("saved") {
                 SavedObjectsScreen(
                     uiState = uiState,

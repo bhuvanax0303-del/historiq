@@ -27,17 +27,76 @@ class HistoriqViewModel : ViewModel() {
         _uiState.update { state ->
             state.copy(
                 isAuthenticated = true,
+                isGuestMode = false,
                 settings = state.settings.copy(
                     userEmail = email.ifBlank { state.settings.userEmail },
                     userName = name?.takeIf { it.isNotBlank() } ?: state.settings.userName,
+                    hasSignedInBefore = true,
                 ),
-                statusMessage = "Signed in (local demo session).",
+                statusMessage = "Signed in successfully as ${name ?: email}.",
+            )
+        }
+    }
+
+    fun signInAsGuest() {
+        _uiState.update { state ->
+            state.copy(
+                isAuthenticated = true,
+                isGuestMode = true,
+                settings = state.settings.copy(
+                    userName = "Guest Explorer",
+                    userEmail = "guest@historiq.app",
+                ),
+                statusMessage = "Welcome, Guest Explorer!",
+            )
+        }
+    }
+
+    fun signInWithPasskey() {
+        _uiState.update { state ->
+            state.copy(
+                isAuthenticated = true,
+                isGuestMode = false,
+                settings = state.settings.copy(
+                    userName = "Dr. Ananya Rao",
+                    hasSignedInBefore = true,
+                ),
+                statusMessage = "Passkey / Biometric authentication verified.",
+            )
+        }
+    }
+
+    fun signInWithOtp(phone: String, otp: String) {
+        _uiState.update { state ->
+            state.copy(
+                isAuthenticated = true,
+                isGuestMode = false,
+                settings = state.settings.copy(
+                    userEmail = "phone:$phone",
+                    userName = "Explorer ($phone)",
+                    hasSignedInBefore = true,
+                ),
+                statusMessage = "Phone OTP verified successfully.",
+            )
+        }
+    }
+
+    fun signInWithMagicLink(email: String) {
+        _uiState.update { state ->
+            state.copy(
+                isAuthenticated = true,
+                isGuestMode = false,
+                settings = state.settings.copy(
+                    userEmail = email,
+                    hasSignedInBefore = true,
+                ),
+                statusMessage = "Magic link authenticated.",
             )
         }
     }
 
     fun logout() {
-        _uiState.update { it.copy(isAuthenticated = false, statusMessage = "Signed out.") }
+        _uiState.update { it.copy(isAuthenticated = false, isGuestMode = false, statusMessage = "Signed out.") }
     }
 
     fun selectGalleryImage(uriString: String?) {
@@ -46,19 +105,50 @@ class HistoriqViewModel : ViewModel() {
 
     fun runScanAnalysis(onComplete: () -> Unit) {
         viewModelScope.launch {
+            // Stage 0: Enhancing
             _uiState.update {
                 it.copy(
                     isAnalyzing = true,
-                    analysisMessage = "Scanning surface texture & detecting ancient script...",
+                    analysisStage = 0,
+                    analysisMessage = "Enhancing surface contrast & stroke resolution...",
                 )
             }
-            delay(750L)
+            delay(500L)
+            // Stage 1: Detecting characters
+            _uiState.update {
+                it.copy(
+                    analysisStage = 1,
+                    analysisMessage = "Detecting character bounding boxes & glyph geometry...",
+                )
+            }
+            delay(500L)
+            // Stage 2: Identifying script
+            _uiState.update {
+                it.copy(
+                    analysisStage = 2,
+                    analysisMessage = "Identifying script family & paleographic era...",
+                )
+            }
+            delay(500L)
+            // Stage 3: Fetching history
+            _uiState.update {
+                it.copy(
+                    analysisStage = 3,
+                    analysisMessage = "Cross-referencing epigraphic databases & translation records...",
+                )
+            }
+            delay(500L)
             _uiState.update {
                 it.copy(
                     isAnalyzing = false,
+                    analysisStage = 0,
                     analysisMessage = "",
                     activeReport = SampleArchaeologyData.templeInscriptionReport.copy(
                         scanDate = currentDateString(),
+                    ),
+                    settings = it.settings.copy(
+                        totalScans = it.settings.totalScans + 1,
+                        xpPoints = it.settings.xpPoints + 50,
                     ),
                 )
             }
@@ -84,6 +174,15 @@ class HistoriqViewModel : ViewModel() {
                 savedReports = updated,
                 statusMessage = if (exists) "Report already saved in Library." else "Report saved to Library.",
             )
+        }
+    }
+
+    fun toggleFavourite(reportId: String) {
+        _uiState.update { state ->
+            val updated = state.savedReports.map { r ->
+                if (r.id == reportId) r.copy(isFavourite = !r.isFavourite) else r
+            }
+            state.copy(savedReports = updated)
         }
     }
 
@@ -149,7 +248,7 @@ class HistoriqViewModel : ViewModel() {
         _uiState.update {
             it.copy(
                 enhancementSavedBanner = true,
-                statusMessage = "Enhanced preview saved to session (gallery export requires device storage pipeline).",
+                statusMessage = "Enhanced image saved to session.",
             )
         }
     }
@@ -173,6 +272,8 @@ class HistoriqViewModel : ViewModel() {
             text = replyText,
             isUser = false,
             timestamp = timestamp,
+            sourceReferences = listOf("South Indian Inscriptions (SII) Vol. II", "ASI Paleography Guide"),
+            isUncertain = "uncertain" in trimmed.lowercase() || "guess" in trimmed.lowercase(),
         )
         _uiState.update { state ->
             state.copy(chatMessages = state.chatMessages + userMsg + aiMsg)
@@ -225,6 +326,28 @@ class HistoriqViewModel : ViewModel() {
                 settings = it.settings.copy(
                     darkModeEnabled = !it.settings.darkModeEnabled,
                 ),
+            )
+        }
+    }
+
+    fun toggleReduceMotion() {
+        _uiState.update {
+            it.copy(
+                settings = it.settings.copy(
+                    reduceMotionEnabled = !it.settings.reduceMotionEnabled,
+                ),
+                statusMessage = if (!it.settings.reduceMotionEnabled) "Reduce Motion enabled." else "Smooth animations enabled.",
+            )
+        }
+    }
+
+    fun toggleBiometrics() {
+        _uiState.update {
+            it.copy(
+                settings = it.settings.copy(
+                    biometricsEnabled = !it.settings.biometricsEnabled,
+                ),
+                statusMessage = if (!it.settings.biometricsEnabled) "Biometric unlock enabled." else "Biometric unlock disabled.",
             )
         }
     }

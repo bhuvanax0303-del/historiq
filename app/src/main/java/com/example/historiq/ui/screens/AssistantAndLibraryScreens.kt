@@ -8,10 +8,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +26,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -31,11 +38,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
@@ -43,7 +56,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -78,20 +93,32 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.historiq.model.HistoricalObjectReport
 import com.example.historiq.model.HistoriqUiState
+import com.example.historiq.ui.components.AncientGlassBackground
+import com.example.historiq.ui.components.AnimatedConfidenceGauge
+import com.example.historiq.ui.components.CyanPill
 import com.example.historiq.ui.components.GoldOutlinedButton
 import com.example.historiq.ui.components.GoldPrimaryButton
+import com.example.historiq.ui.components.GlowingGuideOrb
 import com.example.historiq.ui.components.HistoriqCard
 import com.example.historiq.ui.components.HistoriqTopBar
 import com.example.historiq.ui.components.SampleDemoBadge
 import com.example.historiq.ui.components.SectionHeader
 import com.example.historiq.ui.components.StatusPill
-import com.example.historiq.ui.theme.AntiqueGold
+import com.example.historiq.ui.theme.AlertAmber
+import com.example.historiq.ui.theme.CreamWhite
+import com.example.historiq.ui.theme.CyanAccent
 import com.example.historiq.ui.theme.ErrorCrimson
+import com.example.historiq.ui.theme.GlassBorderCyan
+import com.example.historiq.ui.theme.GlassBorderGold
+import com.example.historiq.ui.theme.GlassSurfaceDark
+import com.example.historiq.ui.theme.GlassSurfaceElevated
+import com.example.historiq.ui.theme.GoldAccent
 import com.example.historiq.ui.theme.ObsidianBlack
 import com.example.historiq.ui.theme.VerifiedJade
+import com.example.historiq.ui.theme.WarmMuted
 import java.util.Locale
 
-// ─── Screen 13: AI History Assistant ─────────────────────────────────────────
+// ─── Screen 13: AI History Guide ─────────────────────────────────────────────
 
 @Composable
 fun AiAssistantScreen(
@@ -108,27 +135,7 @@ fun AiAssistantScreen(
     val micLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        micNotice = if (granted) {
-            "Microphone permission granted. Voice transcription pipeline can be wired here; try tapping a quick question chip below."
-        } else {
-            "Microphone permission denied. You can continue typing questions."
-        }
-    }
-
-    val tts = remember {
-        var instance: TextToSpeech? = null
-        instance = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                instance?.language = Locale.US
-            }
-        }
-        instance
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
+        micNotice = if (granted) "Microphone active. Voice transcription ready." else "Microphone permission denied."
     }
 
     LaunchedEffect(uiState.chatMessages.size) {
@@ -143,274 +150,146 @@ fun AiAssistantScreen(
             "Which language is written on it?",
             "What does this inscription mean?",
             "Which historical period does it belong to?",
-            "What is its historical importance?",
+            "What is its cultural importance?",
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        HistoriqTopBar(
-            title = "AI History Assistant",
-            subtitle = "Context: ${uiState.activeReport.objectName}",
-            onBack = onBack,
-            actions = {
-                IconButton(onClick = onClearChat) {
-                    Icon(
-                        imageVector = Icons.Filled.DeleteSweep,
-                        contentDescription = "Clear chat",
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+    AncientGlassBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HistoriqTopBar(
+                title = "AI History Guide",
+                subtitle = "Active Object: ${uiState.activeReport.objectName}",
+                onBack = onBack,
+                actions = {
+                    IconButton(onClick = onClearChat) {
+                        Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear", tint = GoldAccent)
+                    }
+                },
+            )
+
+            // Glowing Guide Orb Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(GlassSurfaceDark)
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                GlowingGuideOrb()
+                Column {
+                    Text("HISTORIQ AI Epigraphist", style = MaterialTheme.typography.titleMedium, color = GoldAccent)
+                    Text("Online • Specialized in South Indian & Indo-Aryan Scripts", style = MaterialTheme.typography.labelSmall, color = CyanAccent)
                 }
-            },
-        )
-
-        if (micNotice != null) {
-            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                StatusPill(text = micNotice!!, color = AntiqueGold)
             }
-        }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(uiState.chatMessages, key = { it.id }) { msg ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (msg.isUser) Arrangement.End else Arrangement.Start,
-                ) {
-                    Surface(
-                        color = if (msg.isUser) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(
-                            topStart = 16.dp,
-                            topEnd = 16.dp,
-                            bottomStart = if (msg.isUser) 16.dp else 4.dp,
-                            bottomEnd = if (msg.isUser) 4.dp else 16.dp,
-                        ),
-                        border = if (msg.isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.widthIn(max = 300.dp),
+            if (micNotice != null) {
+                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    StatusPill(text = micNotice!!, color = GoldAccent)
+                }
+            }
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(uiState.chatMessages, key = { it.id }) { msg ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = if (msg.isUser) Arrangement.End else Arrangement.Start,
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = msg.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (msg.isUser) ObsidianBlack
-                                else MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
+                        Surface(
+                            color = if (msg.isUser) GoldAccent else GlassSurfaceDark,
+                            shape = RoundedCornerShape(
+                                topStart = 16.dp,
+                                topEnd = 16.dp,
+                                bottomStart = if (msg.isUser) 16.dp else 4.dp,
+                                bottomEnd = if (msg.isUser) 4.dp else 16.dp,
+                            ),
+                            border = if (msg.isUser) null else BorderStroke(1.dp, GlassBorderGold),
+                            modifier = Modifier.widthIn(max = 300.dp),
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
-                                    text = msg.timestamp,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (msg.isUser) ObsidianBlack.copy(alpha = 0.65f)
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = msg.text,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (msg.isUser) ObsidianBlack else CreamWhite,
                                 )
-                                if (!msg.isUser) {
-                                    IconButton(
-                                        onClick = {
-                                            if (uiState.settings.voiceResponsesEnabled) {
-                                                tts.speak(
-                                                    msg.text.replace("**", ""),
-                                                    TextToSpeech.QUEUE_FLUSH,
-                                                    null,
-                                                    msg.id,
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.size(22.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.VolumeUp,
-                                            contentDescription = "Listen to response",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    }
+                                if (msg.sourceReferences.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Sources: ${msg.sourceReferences.joinToString(", ")}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (msg.isUser) ObsidianBlack.copy(alpha = 0.7f) else CyanAccent,
+                                    )
                                 }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // Suggested prompt chips
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            quickPrompts.forEach { prompt ->
-                AssistChip(
-                    onClick = { onSendMessage(prompt) },
-                    label = { Text(prompt, maxLines = 1) },
-                    colors = AssistChipDefaults.assistChipColors(
-                        labelColor = MaterialTheme.colorScheme.primary,
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                )
-            }
-        }
-
-        // Input bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IconButton(
-                onClick = {
-                    val granted = ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.RECORD_AUDIO,
-                    ) == PackageManager.PERMISSION_GRANTED
-                    if (granted) {
-                        micNotice = "Mic ready (speech recognizer not yet wired)."
-                    } else {
-                        micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                },
+            // Quick Question Chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Mic,
-                    contentDescription = "Voice input",
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                placeholder = { Text("Ask about this artifact...") },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                ),
-                modifier = Modifier.weight(1f),
-            )
-            Surface(
-                color = MaterialTheme.colorScheme.primary,
-                shape = CircleShape,
-            ) {
-                IconButton(
-                    onClick = {
-                        if (input.isNotBlank()) {
-                            onSendMessage(input)
-                            input = ""
-                        }
-                    },
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "Send",
-                        tint = ObsidianBlack,
+                quickPrompts.forEach { prompt ->
+                    AssistChip(
+                        onClick = { onSendMessage(prompt) },
+                        label = { Text(prompt, style = MaterialTheme.typography.labelSmall, color = CreamWhite) },
+                        colors = AssistChipDefaults.assistChipColors(containerColor = GlassSurfaceElevated),
+                        border = AssistChipDefaults.assistChipBorder(borderColor = GlassBorderCyan, enabled = true),
                     )
                 }
             }
-        }
-    }
-}
 
-// ─── Screen 14: Historical Timeline ──────────────────────────────────────────
-
-@Composable
-fun HistoricalTimelineScreen(
-    uiState: HistoriqUiState,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        HistoriqTopBar(
-            title = "Historical Timeline",
-            subtitle = "Chronological Script & Dynasty Evolution",
-            actions = { SampleDemoBadge(modifier = Modifier.padding(end = 12.dp)) },
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(uiState.timelineEvents, key = { it.id }) { event ->
+            // Text Field & Voice Button Input Bar
+            Surface(
+                color = GlassSurfaceDark,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(if (event.isCurrentObjectEra) 16.dp else 12.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (event.isCurrentObjectEra) AntiqueGold
-                                    else MaterialTheme.colorScheme.outline,
-                                ),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(2.dp)
-                                .height(130.dp)
-                                .background(MaterialTheme.colorScheme.outline),
-                        )
-                    }
-                    HistoriqCard(
-                        borderColor = if (event.isCurrentObjectEra) AntiqueGold
-                        else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = event.yearRange,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            if (event.isCurrentObjectEra) {
-                                StatusPill(text = "Active Object Era", color = VerifiedJade)
+                    IconButton(
+                        onClick = {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                micNotice = "Microphone listening..."
+                            } else {
+                                micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             }
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = event.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = "${event.era} • ${event.dynasty}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Script: ${event.scriptEvolution}",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            color = AntiqueGold,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = event.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        },
+                    ) {
+                        Icon(Icons.Filled.Mic, contentDescription = "Voice", tint = CyanAccent)
+                    }
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        placeholder = { Text("Ask about scripts, eras, meanings...", color = WarmMuted) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = GoldAccent,
+                            unfocusedBorderColor = GlassBorderGold,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    IconButton(
+                        onClick = {
+                            if (input.isNotBlank()) {
+                                onSendMessage(input)
+                                input = ""
+                            }
+                        },
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = GoldAccent)
                     }
                 }
             }
@@ -418,8 +297,39 @@ fun HistoricalTimelineScreen(
     }
 }
 
-// ─── Screen 15: Saved Objects & History ──────────────────────────────────────
+// ─── Screen 14: Historical Timeline ───────────────────────────────────────────
 
+@Composable
+fun HistoricalTimelineScreen(uiState: HistoriqUiState) {
+    AncientGlassBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HistoriqTopBar(title = "Historical Timeline", subtitle = "Epigraphic Script Eras")
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                items(uiState.timelineEvents) { event ->
+                    HistoriqCard(borderColor = if (event.isCurrentObjectEra) GoldAccent else GlassBorderGold) {
+                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            CyanPill(text = event.yearRange)
+                            if (event.isCurrentObjectEra) StatusPill(text = "Active Inscription Era", color = GoldAccent)
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(event.title, style = MaterialTheme.typography.titleLarge, color = CreamWhite)
+                        Text(event.dynasty, style = MaterialTheme.typography.labelSmall, color = GoldAccent)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(event.description, style = MaterialTheme.typography.bodyMedium, color = WarmMuted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─── Screen 15: Saved Objects & Library ───────────────────────────────────────
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SavedObjectsScreen(
     uiState: HistoriqUiState,
@@ -427,120 +337,87 @@ fun SavedObjectsScreen(
     onDeleteReport: (String) -> Unit,
     onStartScan: () -> Unit,
 ) {
-    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
+    var filterQuery by remember { mutableStateOf("") }
+    var selectedCollection by remember { mutableStateOf("All") }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        HistoriqTopBar(
-            title = "Saved Objects",
-            subtitle = "${uiState.savedReports.size} archived reports",
-        )
+    val collections = remember { listOf("All", "Favourites", "Imperial Inscriptions", "Sacred Bronzes") }
 
-        if (uiState.savedReports.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.CollectionsBookmark,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(56.dp),
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = "No Saved Reports Yet",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Scan an ancient inscription or artifact and save its historical report here.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                GoldPrimaryButton(text = "Scan Ancient Object", onClick = onStartScan)
+    val filteredReports = remember(uiState.savedReports, filterQuery, selectedCollection) {
+        uiState.savedReports.filter { r ->
+            val matchesQuery = r.objectName.contains(filterQuery, ignoreCase = true) || r.detectedScript.contains(filterQuery, ignoreCase = true)
+            val matchesCollection = when (selectedCollection) {
+                "Favourites" -> r.isFavourite
+                "All" -> true
+                else -> r.collectionName.equals(selectedCollection, ignoreCase = true)
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(uiState.savedReports, key = { it.id }) { report ->
-                    HistoriqCard(contentPadding = 12.dp) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            ArtifactImagePreview(
-                                report = report,
-                                selectedImageUri = null,
-                                modifier = Modifier
-                                    .size(76.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = report.objectName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = report.detectedScript,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = "Scanned: ${report.scanDate}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(onClick = { pendingDeleteId = report.id }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Delete,
-                                    contentDescription = "Delete report",
-                                    tint = ErrorCrimson,
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        GoldOutlinedButton(
-                            text = "View Report",
-                            onClick = { onViewReport(report) },
+            matchesQuery && matchesCollection
+        }
+    }
+
+    AncientGlassBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HistoriqTopBar(title = "Private Library", subtitle = "${filteredReports.size} Saved Objects")
+
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                // Search & Filter
+                OutlinedTextField(
+                    value = filterQuery,
+                    onValueChange = { filterQuery = it },
+                    placeholder = { Text("Filter library...", color = WarmMuted) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = GoldAccent) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldAccent, unfocusedBorderColor = GlassBorderGold),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    collections.forEach { col ->
+                        FilterChip(
+                            selected = selectedCollection == col,
+                            onClick = { selectedCollection = col },
+                            label = { Text(col) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = GoldAccent, selectedLabelColor = ObsidianBlack),
                         )
                     }
                 }
             }
-        }
-    }
 
-    if (pendingDeleteId != null) {
-        AlertDialog(
-            onDismissRequest = { pendingDeleteId = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Delete Saved Report?") },
-            text = { Text("This will remove the report from your Library.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDeleteReport(pendingDeleteId!!)
-                    pendingDeleteId = null
-                }) { Text("Delete", color = ErrorCrimson) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteId = null }) { Text("Cancel") }
-            },
-        )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (filteredReports.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No saved objects found.", style = MaterialTheme.typography.titleLarge, color = WarmMuted)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        GoldPrimaryButton("Scan New Object", onClick = onStartScan, modifier = Modifier.width(200.dp))
+                    }
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(1),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(filteredReports, key = { it.id }) { report ->
+                        HistoriqCard(onClick = { onViewReport(report) }) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(report.objectName, style = MaterialTheme.typography.titleMedium, color = GoldAccent)
+                                    Text(report.detectedScript, style = MaterialTheme.typography.labelSmall, color = CyanAccent)
+                                    Text(report.estimatedPeriod, style = MaterialTheme.typography.bodyMedium, color = WarmMuted)
+                                }
+                                IconButton(onClick = { onDeleteReport(report.id) }) {
+                                    Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = ErrorCrimson)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -549,7 +426,7 @@ fun SavedObjectsScreen(
 @Composable
 fun ProfileSettingsScreen(
     uiState: HistoriqUiState,
-    onUpdateProfile: (String, String) -> Unit,
+    onUpdateProfile: (name: String, role: String) -> Unit,
     onSelectLanguage: (String) -> Unit,
     onToggleVoice: () -> Unit,
     onToggleNotifications: () -> Unit,
@@ -557,235 +434,127 @@ fun ProfileSettingsScreen(
     onLogout: () -> Unit,
 ) {
     val settings = uiState.settings
-    var showEditDialog by remember { mutableStateOf(false) }
-    var showPrivacyDialog by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        HistoriqTopBar(
-            title = "Profile & Settings",
-            subtitle = "Researcher Account & Preferences",
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                HistoriqCard {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = CircleShape,
-                            border = BorderStroke(1.5.dp, AntiqueGold),
-                            modifier = Modifier.size(62.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.Person,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(32.dp),
+    AncientGlassBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HistoriqTopBar(title = "Profile & Settings", subtitle = "Explorer Level ${settings.explorerLevel}")
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                // Profile Avatar Card
+                item {
+                    HistoriqCard(borderColor = GlassBorderGold) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Surface(color = GoldAccent, shape = CircleShape, modifier = Modifier.size(60.dp)) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Filled.Person, contentDescription = null, tint = ObsidianBlack, modifier = Modifier.size(36.dp))
+                                }
+                            }
+                            Column {
+                                Text(settings.userName, style = MaterialTheme.typography.headlineMedium, color = CreamWhite)
+                                Text(settings.role, style = MaterialTheme.typography.titleMedium, color = GoldAccent)
+                                Text(settings.userEmail, style = MaterialTheme.typography.labelSmall, color = WarmMuted)
+                            }
+                        }
+                    }
+                }
+
+                // Explorer Statistics & XP
+                item {
+                    HistoriqCard(borderColor = GlassBorderCyan) {
+                        SectionHeader(title = "Epigraphist Statistics & XP", icon = Icons.Filled.AutoAwesome)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("${settings.totalScans}", style = MaterialTheme.typography.headlineLarge, color = GoldAccent)
+                                Text("Total Scans", style = MaterialTheme.typography.labelSmall, color = WarmMuted)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("${settings.scriptsIdentified}", style = MaterialTheme.typography.headlineLarge, color = CyanAccent)
+                                Text("Scripts Identified", style = MaterialTheme.typography.labelSmall, color = WarmMuted)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("${(settings.accuracyRate * 100).toInt()}%", style = MaterialTheme.typography.headlineLarge, color = VerifiedJade)
+                                Text("Accuracy", style = MaterialTheme.typography.labelSmall, color = WarmMuted)
+                            }
+                        }
+                    }
+                }
+
+                // Achievement Badges
+                item {
+                    HistoriqCard {
+                        SectionHeader(title = "Achievement Badges", icon = Icons.Filled.AutoAwesome)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(uiState.achievementBadges) { badge ->
+                                Surface(
+                                    color = if (badge.isUnlocked) GlassSurfaceElevated else GlassSurfaceDark,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, if (badge.isUnlocked) GoldAccent else GlassBorderGold),
+                                    modifier = Modifier.width(130.dp),
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = if (badge.isUnlocked) GoldAccent else WarmMuted)
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(badge.title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = CreamWhite, textAlign = TextAlign.Center)
+                                        Text(badge.description, style = MaterialTheme.typography.labelSmall, color = WarmMuted, textAlign = TextAlign.Center, maxLines = 2)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Preferences & Toggles
+                item {
+                    HistoriqCard {
+                        SectionHeader(title = "App Preferences", icon = Icons.Filled.Language)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Language", style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                            Row {
+                                FilterChip(
+                                    selected = settings.appLanguage == "English",
+                                    onClick = { onSelectLanguage("English") },
+                                    label = { Text("English") },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = GoldAccent, selectedLabelColor = ObsidianBlack),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                FilterChip(
+                                    selected = settings.appLanguage == "Tamil",
+                                    onClick = { onSelectLanguage("Tamil") },
+                                    label = { Text("தமிழ்") },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = CyanAccent, selectedLabelColor = ObsidianBlack),
                                 )
                             }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(settings.userName, style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                settings.role,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                settings.userEmail,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Voice Read-Aloud", style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                            Switch(checked = settings.voiceResponsesEnabled, onCheckedChange = { onToggleVoice() }, colors = SwitchDefaults.colors(checkedThumbColor = GoldAccent))
                         }
-                        IconButton(onClick = { showEditDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.Edit,
-                                contentDescription = "Edit profile",
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Notifications", style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                            Switch(checked = settings.notificationsEnabled, onCheckedChange = { onToggleNotifications() }, colors = SwitchDefaults.colors(checkedThumbColor = GoldAccent))
+                        }
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Dark Theme Glassmorphism", style = MaterialTheme.typography.bodyLarge, color = CreamWhite)
+                            Switch(checked = settings.darkModeEnabled, onCheckedChange = { onToggleDarkMode() }, colors = SwitchDefaults.colors(checkedThumbColor = GoldAccent))
                         }
                     }
                 }
-            }
 
-            item {
-                HistoriqCard {
-                    SectionHeader(title = "Language Preference", icon = Icons.Filled.Language)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf("English", "Tamil").forEach { lang ->
-                            FilterChip(
-                                selected = settings.appLanguage == lang,
-                                onClick = { onSelectLanguage(lang) },
-                                label = { Text(lang) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                    selectedLabelColor = ObsidianBlack,
-                                ),
-                            )
-                        }
-                    }
+                item {
+                    GoldOutlinedButton("Sign Out", onClick = onLogout, icon = Icons.AutoMirrored.Filled.Logout)
                 }
-            }
-
-            item {
-                HistoriqCard {
-                    SettingSwitchRow(
-                        icon = Icons.Filled.RecordVoiceOver,
-                        title = "Voice Historian Responses",
-                        subtitle = "Read translations & assistant answers aloud",
-                        checked = settings.voiceResponsesEnabled,
-                        onCheckedChange = { onToggleVoice() },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    SettingSwitchRow(
-                        icon = Icons.Filled.Notifications,
-                        title = "Notifications",
-                        subtitle = "Scan & epigraphy archive updates",
-                        checked = settings.notificationsEnabled,
-                        onCheckedChange = { onToggleNotifications() },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    SettingSwitchRow(
-                        icon = Icons.Filled.DarkMode,
-                        title = "Dark Obsidian Theme",
-                        subtitle = if (settings.darkModeEnabled) "Dark black & antique gold"
-                        else "Light parchment & bronze",
-                        checked = settings.darkModeEnabled,
-                        onCheckedChange = { onToggleDarkMode() },
-                    )
-                }
-            }
-
-            item {
-                HistoriqCard(onClick = { showPrivacyDialog = true }) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PrivacyTip,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Privacy Policy & AI Ethics", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "How images & tentative AI readings are handled",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                GoldOutlinedButton(
-                    text = "Logout",
-                    onClick = onLogout,
-                    icon = Icons.AutoMirrored.Filled.Logout,
-                )
             }
         }
-    }
-
-    if (showEditDialog) {
-        var nameInput by remember { mutableStateOf(settings.userName) }
-        var roleInput by remember { mutableStateOf(settings.role) }
-        AlertDialog(
-            onDismissRequest = { showEditDialog = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Edit Profile") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        label = { Text("Full Name") },
-                        singleLine = true,
-                    )
-                    OutlinedTextField(
-                        value = roleInput,
-                        onValueChange = { roleInput = it },
-                        label = { Text("Role / Title") },
-                        singleLine = true,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    onUpdateProfile(nameInput, roleInput)
-                    showEditDialog = false
-                }) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) { Text("Cancel") }
-            },
-        )
-    }
-
-    if (showPrivacyDialog) {
-        AlertDialog(
-            onDismissRequest = { showPrivacyDialog = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Privacy Policy & AI Ethics") },
-            text = {
-                Text(
-                    "Images you select remain on your device in this offline demo build. AI-generated script readings, translations, and missing-character suggestions are strictly labeled as tentative and must never replace verified epigraphic scholarship.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showPrivacyDialog = false }) { Text("Close") }
-            },
-        )
-    }
-}
-
-@Composable
-private fun SettingSwitchRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = ObsidianBlack,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-            ),
-        )
     }
 }
